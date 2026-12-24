@@ -135,6 +135,37 @@ def update(wxh, whh, why, wxh_grad, whh_grad, why_grad, by_grad, bh_grad, lr=0.0
 
     return new_wxh, new_whh, new_why, new_by, new_bh
 
+
+def numerical_gradient_check(inputs, targets, wxh, whh, why, by, bh, epsilon=0.001):
+    hidden_states, outputs = rnn_forward(inputs, wxh, whh, why, by, bh)
+    wxh_grad, whh_grad, why_grad, by_grad, bh_grad = rnn_backward(whh, why, inputs, hidden_states, targets, outputs)
+
+    wxh_plus = sum(hse(rnn_forward(inputs, wxh+epsilon, whh, why, by, bh)[1], targets))
+    wxh_minus = sum(hse(rnn_forward(inputs, wxh-epsilon, whh, why, by, bh)[1], targets))
+    num_wxh_grad = (wxh_plus-wxh_minus)/(2*epsilon)
+    print("Numerical Wxh_grad v.s. Backprop Wxh_grad:", num_wxh_grad, "v.s.", wxh_grad)
+
+    whh_plus = sum(hse(rnn_forward(inputs, wxh, whh+epsilon, why, by, bh)[1], targets))
+    whh_minus = sum(hse(rnn_forward(inputs, wxh, whh-epsilon, why, by, bh)[1], targets))
+    num_whh_grad = (whh_plus-whh_minus)/(2*epsilon)
+    print("Numerical Whh_grad v.s. Backprop Whh_grad:", num_whh_grad, "v.s.", whh_grad)
+
+    why_plus = sum(hse(rnn_forward(inputs, wxh, whh, why+epsilon, by, bh)[1], targets))
+    why_minus = sum(hse(rnn_forward(inputs, wxh, whh, why-epsilon, by, bh)[1], targets))
+    num_why_grad = (why_plus-why_minus)/(2*epsilon)
+    print("Numerical Why_grad v.s. Backprop Why_grad:", num_why_grad, "v.s.", why_grad)
+
+    by_plus = sum(hse(rnn_forward(inputs, wxh, whh, why, by+epsilon, bh)[1], targets))
+    by_minus = sum(hse(rnn_forward(inputs, wxh, whh, why, by-epsilon, bh)[1], targets))
+    num_by_grad = (by_plus-by_minus)/(2*epsilon)
+    print("Numerical Why_grad v.s. Backprop Why_grad:", num_by_grad, "v.s.", by_grad)
+    
+    bh_plus = sum(hse(rnn_forward(inputs, wxh, whh, why, by, bh+epsilon)[1], targets))
+    bh_minus = sum(hse(rnn_forward(inputs, wxh, whh, why, by, bh-epsilon)[1], targets))
+    num_bh_grad = (bh_plus-bh_minus)/(2*epsilon)
+    print("Numerical Why_grad v.s. Backprop Why_grad:", num_bh_grad, "v.s.", bh_grad)
+    
+
 inputs = [1.0, 0.0, 1.0]
 
 #weights
@@ -190,3 +221,7 @@ for epoch in range(1, epochs+1):
 print("Initial Loss:", initial_loss)
 print("Loss At Epoch 500:", loss_at_500)
 print("Final Loss:", final_loss)
+
+print("----\n\n", "Numerical Gradient Check:", "\n\n----")
+
+numerical_gradient_check(inputs, targets, wxh, whh, why, by, bh)
